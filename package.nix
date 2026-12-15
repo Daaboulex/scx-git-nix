@@ -40,18 +40,18 @@ rustPlatform.buildRustPackage (
   {
     pname = "scx-git";
     # Auto-updated by the standard's updater (versionScheme: unstable-date).
-    version = "1.1.5-unstable-2026-12-11";
+    version = "1.1.5-unstable-2026-12-15";
 
     src = fetchFromGitHub {
       owner = "sched-ext";
       repo = "scx";
-      rev = "9bf450e7af7a24994a9fcf966c92522263c64f6a";
-      hash = "sha256-yylrc+WglevEwaku4rCGuw4OYElJpm6auQOJwxlVG3U=";
+      rev = "4962724e96cbfa82fea188e97e819a2cadc44ebe";
+      hash = "sha256-Qp/fA/2Os+0aHQ7zz8txaChKUMrPf8twnfP8SX30SGw=";
     };
 
     # Regenerated on every bump by the updater (build-extract). The Cargo.lock
     # of git main moves, so this is not stable across revisions.
-    cargoHash = "sha256-3Q438TYTSl3C3Ok+6hpVRRFOB2xULIWeS3Tm5qJbQho=";
+    cargoHash = "sha256-YzWHy50kN/1ldjq2OX9r8mAcZjbrtkM624w8B8E5Fyg=";
 
     nativeBuildInputs = [
       pkg-config
