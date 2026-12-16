@@ -40,13 +40,13 @@ rustPlatform.buildRustPackage (
   {
     pname = "scx-git";
     # Auto-updated by the standard's updater (versionScheme: unstable-date).
-    version = "1.1.5-unstable-2026-12-15";
+    version = "1.1.5-unstable-2026-12-16";
 
     src = fetchFromGitHub {
       owner = "sched-ext";
       repo = "scx";
-      rev = "4962724e96cbfa82fea188e97e819a2cadc44ebe";
-      hash = "sha256-Qp/fA/2Os+0aHQ7zz8txaChKUMrPf8twnfP8SX30SGw=";
+      rev = "706698153c867da4819c82b38b0f8a5be3c952b4";
+      hash = "sha256-UcZbiTPIukZ5UBLYJ/19PRddcJJbwD3J9EznROpYjt4=";
     };
 
     # Regenerated on every bump by the updater (build-extract). The Cargo.lock
