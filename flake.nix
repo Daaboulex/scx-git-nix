@@ -38,6 +38,7 @@
       perSystem =
         { system, ... }:
         let
+          inherit (inputs.nixpkgs) lib;
           pkgs = import inputs.nixpkgs {
             inherit system;
             overlays = [ self.overlays.default ];
@@ -58,6 +59,74 @@
               services.scx-loader.enable = true;
               services.scx-loader.config.default_sched = "scx_rusty";
             };
+          };
+
+          std.vm.schedulers = {
+            inherit pkgs;
+            nodes.machine = {
+              imports = [ self.nixosModules.default ];
+              boot.kernelPackages = pkgs.linuxPackages_latest;
+              virtualisation.cores = 4;
+              scx-git.enable = true;
+              services.scx-loader = {
+                enable = true;
+                config.default_sched = "scx_bpfland";
+              };
+            };
+            testScript =
+              let
+                needLinux74 = [
+                  "scx_mavd"
+                  "scx_nitosis"
+                ];
+                tooNew = lib.optionals (lib.versionOlder pkgs.linuxPackages_latest.kernel.version "7.4") needLinux74;
+                arguments = {
+                  scx_layered = "--run-example";
+                  scx_mitosis = "--cell-parent-cgroup /cells.slice";
+                  scx_nitosis = "--cell-parent-cgroup /cells.slice";
+                };
+                commands = lib.genAttrs pkgs.scx-git.passthru.schedulers (
+                  name: "${lib.getExe' pkgs.scx-git name} ${arguments.${name} or ""}"
+                );
+              in
+              ''
+                STATE = "/sys/kernel/sched_ext/state"
+                COMMANDS = ${builtins.toJSON commands}
+                TOO_NEW_FOR_THIS_KERNEL = ${builtins.toJSON tooNew}
+
+
+                def wait_for_state(state):
+                    machine.wait_until_succeeds(f"grep -qx {state} {STATE}", timeout=60)
+
+
+                with subtest("the loader starts the scheduler the module names"):
+                    machine.wait_for_unit("scx_loader.service")
+                    wait_for_state("enabled")
+                    said = machine.succeed("scxctl get")
+                    assert "Bpfland" in said, said
+                    machine.succeed("systemctl stop scx_loader.service")
+                    wait_for_state("disabled")
+
+                machine.succeed("systemd-run --quiet --slice=cells.slice sleep infinity")
+                refused = {}
+                for name, command in COMMANDS.items():
+                    with subtest(name):
+                        runs = f"systemctl is-active --quiet {name}"
+                        enabled = f"grep -qx enabled {STATE}"
+                        machine.succeed(f"systemd-run --quiet --unit={name} {command}")
+                        machine.execute(f"while {runs} && ! {enabled}; do sleep 0.2; done", timeout=60)
+                        machine.sleep(3)
+                        stays, _ = machine.execute(f"{runs} && {enabled}")
+                        if stays != 0:
+                            refused[name] = machine.succeed(f"journalctl --unit={name} --output=cat --lines=8")
+                        machine.execute(f"systemctl stop {name}")
+                        wait_for_state("disabled")
+
+                assert sorted(refused) == TOO_NEW_FOR_THIS_KERNEL, "\n".join(
+                    [f"refused: {sorted(refused)}, expected: {TOO_NEW_FOR_THIS_KERNEL}"]
+                    + [f"{name}: {said}" for name, said in refused.items()]
+                )
+              '';
           };
         };
     };

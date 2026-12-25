@@ -17,9 +17,10 @@ A recent CachyOS kernel is one, and so is
 `boot.kernelPackages = pkgs.linuxPackages_latest`. The package itself builds on
 any kernel.
 
-Untested: upstream's own tests are switched off in the build. The checks here
-build the packages, start every installed binary with `--version` or `--help`
-and evaluate the module. None of them starts a scheduler on a running kernel.
+The checks build the packages and start every installed binary with `--version`
+or `--help`. On `x86_64-linux` one also boots a virtual machine with nixpkgs'
+newest kernel and loads every scheduler into it. Upstream's own tests are
+switched off in the build.
 
 ## What you get
 
@@ -94,7 +95,8 @@ commit. The change lands only if it builds. A failure opens an issue instead.
 ## Known limits
 
 - The package builds on any kernel, but the schedulers only run on a
-  `sched_ext` kernel.
+  `sched_ext` kernel. `scx_mavd` and `scx_nitosis` need Linux 7.4 or newer, and
+  an older kernel refuses them.
 - The set of schedulers is whatever upstream's main builds at the pinned
   commit. Upstream adds and removes schedulers, and the build does not hold the
   set fixed.

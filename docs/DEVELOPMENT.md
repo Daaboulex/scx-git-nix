@@ -22,6 +22,14 @@ once per clone.
 `scx-git.enable`, `services.scx-loader.enable` and
 `services.scx-loader.config.default_sched = "scx_rusty"`.
 
+`vm-schedulers`, on x86_64, boots a virtual machine with nixpkgs' newest kernel
+and the module. The loader has to start the scheduler the configuration names.
+Then every packaged scheduler is loaded in turn, and one the kernel refuses, or
+that stops by itself, fails the check with its own output. Those that need a
+newer kernel than nixpkgs has are named in the check, which expects them to be
+refused until that kernel is there. On aarch64 start it by name on a machine
+with KVM: `nix build -L .#vm.schedulers`.
+
 The package has an install check of its own. It fails when the build produced
 fewer than five `scx_*` binaries, when the installed binaries differ from the
 ones upstream's Cargo workspace declares, or when an installed binary exits
