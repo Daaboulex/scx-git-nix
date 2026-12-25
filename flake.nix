@@ -75,11 +75,11 @@
             };
             testScript =
               let
-                needLinux74 = [
+                # why: both load with BPF_F_ARENA_SCALAR, which Linux removed before 7.4; sched-ext/scx#3955 ends that
+                noReleasedKernelLoads = [
                   "scx_mavd"
                   "scx_nitosis"
                 ];
-                tooNew = lib.optionals (lib.versionOlder pkgs.linuxPackages_latest.kernel.version "7.4") needLinux74;
                 arguments = {
                   scx_layered = "--run-example";
                   scx_mitosis = "--cell-parent-cgroup /cells.slice";
@@ -92,7 +92,7 @@
               ''
                 STATE = "/sys/kernel/sched_ext/state"
                 COMMANDS = ${builtins.toJSON commands}
-                TOO_NEW_FOR_THIS_KERNEL = ${builtins.toJSON tooNew}
+                NO_RELEASED_KERNEL_LOADS = ${builtins.toJSON noReleasedKernelLoads}
 
 
                 def wait_for_state(state):
@@ -122,10 +122,8 @@
                         machine.execute(f"systemctl stop {name}")
                         wait_for_state("disabled")
 
-                assert sorted(refused) == TOO_NEW_FOR_THIS_KERNEL, "\n".join(
-                    [f"refused: {sorted(refused)}, expected: {TOO_NEW_FOR_THIS_KERNEL}"]
-                    + [f"{name}: {said}" for name, said in refused.items()]
-                )
+                unexpected = [name for name in refused if name not in NO_RELEASED_KERNEL_LOADS]
+                assert not unexpected, "\n".join(f"{name}: {refused[name]}" for name in unexpected)
               '';
           };
         };

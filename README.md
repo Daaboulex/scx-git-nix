@@ -95,8 +95,10 @@ commit. The change lands only if it builds. A failure opens an issue instead.
 ## Known limits
 
 - The package builds on any kernel, but the schedulers only run on a
-  `sched_ext` kernel. `scx_mavd` and `scx_nitosis` need Linux 7.4 or newer, and
-  an older kernel refuses them.
+  `sched_ext` kernel.
+- No released kernel loads the experimental `scx_mavd` and `scx_nitosis`. They
+  ask for a BPF feature that Linux removed before 7.4, and
+  [upstream's fix](https://github.com/sched-ext/scx/pull/3955) is not merged.
 - The set of schedulers is whatever upstream's main builds at the pinned
   commit. Upstream adds and removes schedulers, and the build does not hold the
   set fixed.
