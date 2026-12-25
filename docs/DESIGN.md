@@ -80,8 +80,8 @@ read live CPU topology information, which the build sandbox lacks.
 
 ## Fixes the build carries
 
-Two things differ from a plain build of upstream. Each one states when it can
-be removed.
+One thing differs from a plain build of upstream. It states when it can be
+removed.
 
 ### clang 22 for the BPF schedulers
 
