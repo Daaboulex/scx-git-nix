@@ -71,6 +71,7 @@ rustPlatform.buildRustPackage (
       BPF_CLANG = lib.getExe llvmPackages.clang;
     };
 
+    # why: nixpkgs' clang wrapper adds -fzero-call-used-regs, which clang refuses for the BPF target
     hardeningDisable = [
       "zerocallusedregs"
     ];
