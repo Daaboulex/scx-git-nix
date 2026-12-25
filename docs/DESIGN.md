@@ -55,6 +55,10 @@ binaries. It then compares `$out/bin` with every binary the workspace declares,
 less the helpers, and names each one missing or undeclared. An upstream
 scheduler added or dropped needs no edit here.
 
+Upstream's build goes on without the tools for the Rust programs: it prints a
+warning, leaves those programs empty, and the scheduler refuses to start. The
+install check fails when it finds an empty BPF program.
+
 It then starts every installed binary with `--version`, or with `--help` for a
 tool that has no `--version`, and fails when one exits non-zero on both. That
 shows each binary loads its libraries and parses its command line. It does not
@@ -78,26 +82,19 @@ the build instead of shipping unnoticed.
 `doCheck` is `false` in [package.nix](../package.nix). Most of upstream's tests
 read live CPU topology information, which the build sandbox lacks.
 
-## Fixes the build carries
+## Rust's own LLVM builds the BPF side
 
-One thing differs from a plain build of upstream. It states when it can be
-removed.
+Some schedulers have a BPF side written in C, the others one written in Rust.
+nixpkgs' `rustc` is built against a newer LLVM than nixpkgs' default clang, and
+[package.nix](../package.nix) takes everything for the BPF side from that LLVM:
 
-### clang 22 for the BPF schedulers
-
-The temporary fix `bpf-clang-22` was added on
-2026-09-29. It overrides `scx-git` to take `llvmPackages_22`, so the
-`BPF_CLANG` the build hands to upstream's `build.rs` is clang 22.
-
-The reason the file records: scx main refuses to build its cid-form schedulers
-with a clang older than 22, which mishandles their arena memory, and the
-default `llvmPackages` clang in nixpkgs is 21. The upstream code it points at
-is
-[bpf_builder.rs](https://github.com/sched-ext/scx/blob/a730d683cf32a087304c78df04078b5204359abc/rust/scx_cargo/src/bpf_builder.rs#L447-L476).
-
-Its `dropWhenBuilds` names `scx-git`. The fix stays until `scx-git` builds
-without it.
-
-[flake.nix](../flake.nix) composes `overlays.default` from
-[overlay.nix](../overlay.nix) and every `.nix` file under `overlays/`.
-`overlays.probe` is [overlay.nix](../overlay.nix) alone, without the fixes.
+- `BPF_CLANG` compiles the C programs. Upstream refuses a clang older than 22
+  for the schedulers with arena memory. It is the unwrapped clang, because
+  nixpkgs' wrapper adds a hardening flag the BPF target does not take.
+- `bpf-linker`, `llvm-objcopy` and `llvm-nm` build the Rust programs. The linker
+  reads the compiler's bitcode, so it needs the same LLVM.
+- `core` has no prebuilt version for the BPF target, so Cargo builds it from
+  source. Upstream looks for that source where rustup puts it, below the sysroot
+  `rustc` names. nixpkgs' `rustc` has none there, so the package joins nixpkgs'
+  `rustLibSrc` into a sysroot of its own and gives Cargo the crates in
+  `rustLibVendorSrc`.

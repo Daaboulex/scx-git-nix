@@ -110,8 +110,8 @@ commit. The change lands only if it builds. A failure opens an issue instead.
 ## More
 
 - [docs/DESIGN.md](docs/DESIGN.md): why the Rust schedulers come from git and
-  the C examples from nixpkgs, why the scheduler set is not fixed, the fix the
-  build carries
+  the C examples from nixpkgs, why the scheduler set is not fixed, which LLVM
+  builds the BPF side
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, the checks, how the
   pinned commit is updated
 - [SECURITY.md](SECURITY.md): how to report a vulnerability

@@ -1,7 +1,10 @@
 {
   lib,
-  rustPlatform,
-  llvmPackages,
+  stdenv,
+  rust,
+  makeRustPlatform,
+  symlinkJoin,
+  bpf-linker,
   pkg-config,
   elfutils,
   zlib,
@@ -11,6 +14,21 @@
   libseccomp,
 }:
 let
+  inherit (rust.packages.stable) rustc rustc-unwrapped cargo;
+  inherit (rust.packages.stable.rustPlatform) rustLibSrc rustLibVendorSrc;
+  inherit (rustc) llvmPackages;
+  sysroot = symlinkJoin {
+    name = "rustc-sysroot-with-lib-src";
+    paths = [ rustc-unwrapped ];
+    postBuild = ''
+      mkdir -p $out/lib/rustlib/src/rust
+      ln -s ${rustLibSrc} $out/lib/rustlib/src/rust/library
+    '';
+  };
+  rustPlatform = makeRustPlatform {
+    inherit cargo;
+    rustc = rustc.override { inherit sysroot; };
+  };
   helpers = [
     "scx_arena_libarena_selftests"
     "scx_arena_selftests"
@@ -57,6 +75,8 @@ rustPlatform.buildRustPackage (
       pkg-config
       rustPlatform.bindgenHook
       protobuf
+      bpf-linker
+      llvmPackages.bintools-unwrapped
     ];
 
     buildInputs = [
@@ -67,14 +87,22 @@ rustPlatform.buildRustPackage (
     ];
 
     env = {
-      # build.rs compiles the BPF schedulers with clang.
-      BPF_CLANG = lib.getExe llvmPackages.clang;
+      BPF_CLANG = lib.getExe llvmPackages.clang-unwrapped;
+      # why: the unwrapped clang does not know where nixpkgs keeps the libc headers
+      BPF_EXTRA_CFLAGS_PRE_INCL = "-idirafter ${lib.getInclude stdenv.cc.libc}/include";
+      NIX_RUSTFLAGS = lib.concatStringsSep " " [
+        "--remap-path-prefix=${sysroot}=/rustc"
+        "--remap-path-prefix=${rustLibSrc}=/rustc/lib/rustlib/src/rust/library"
+      ];
     };
 
-    # why: nixpkgs' clang wrapper adds -fzero-call-used-regs, which clang refuses for the BPF target
-    hardeningDisable = [
-      "zerocallusedregs"
-    ];
+    postPatch = ''
+      for crate in ${rustLibVendorSrc}/*; do
+        name=$(basename "$crate")
+        [ -e "$cargoDepsCopy/source-registry-0/$name" ] ||
+          ln -s "$crate" "$cargoDepsCopy/source-registry-0/$name"
+      done
+    '';
 
     # Most tests read live CPU-topology info, which the sandbox lacks.
     doCheck = false;
@@ -90,6 +118,11 @@ rustPlatform.buildRustPackage (
     doInstallCheck = true;
     installCheckPhase = ''
       runHook preInstallCheck
+      empty=$(find "$NIX_BUILD_TOP/$sourceRoot" -name '*.bpf.o' -empty)
+      if [ -n "$empty" ]; then
+        echo "a scheduler without its BPF program refuses to start, and upstream's build only warns about it. Empty: $empty"
+        exit 1
+      fi
       cd $out/bin
       found=(scx_*)
       if (( ''${#found[@]} < 5 )); then
