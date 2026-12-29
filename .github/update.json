@@ -12,11 +12,6 @@
     "hash",
     "cargoHash"
   ],
-  "verify": {
-    "binary": null,
-    "args": null,
-    "check": "eval"
-  },
   "description": "sched-ext (scx) Rust schedulers built from git main, packaged for NixOS - overlay + NixOS module",
   "topics": [
     "nix",
