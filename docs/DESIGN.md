@@ -71,8 +71,10 @@ they parse their arguments and panic without it, so the check points upstream's
 ## Helper binaries are removed
 
 The build deletes the binaries named in `helpers` in
-[package.nix](../package.nix). They are helper, selftest and development
-binaries that the package does not ship.
+[package.nix](../package.nix): helper, selftest and development binaries, and
+`scxcli` and `scxtui`. Those two steer upstream's `scx.service` through its
+catalog under `/usr/share/scx` and start `/usr/bin/systemd-path`. Here
+`services.scx-loader` runs the schedulers, and `scxctl` steers it.
 
 They are removed with `rm`, so a helper that upstream renames or drops fails
 the build instead of shipping unnoticed.

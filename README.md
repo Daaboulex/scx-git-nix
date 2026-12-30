@@ -24,8 +24,8 @@ switched off in the build.
 
 ## What you get
 
-- `scx-git` holds every scheduler and tool upstream's `main` builds. Its
-  `passthru.schedulers` names the schedulers.
+- `scx-git` holds every scheduler upstream's `main` builds, with `scxtop` and
+  `scx_characterize`. Its `passthru.schedulers` names the schedulers.
 - `scx-git-full` is the default package. It is `scx-git` plus the C example
   schedulers from nixpkgs, the git analogue of `pkgs.scx.full`.
 - An overlay adds both as `pkgs.scx-git` and `pkgs.scx-git-full`.
@@ -94,6 +94,8 @@ commit. The change lands only if it builds. A failure opens an issue instead.
 
 ## Known limits
 
+- `scxcli` and `scxtui` are left out. They steer upstream's own `scx.service`,
+  and here `services.scx-loader` runs the schedulers; `scxctl` steers that one.
 - The package builds on any kernel, but the schedulers only run on a
   `sched_ext` kernel.
 - No released kernel loads the experimental `scx_mavd` and `scx_nitosis`. They

@@ -12,6 +12,11 @@
   fetchFromGitHub,
   protobuf,
   libseccomp,
+  gnutar,
+  installShellFiles,
+  kmod,
+  makeBinaryWrapper,
+  perf,
 }:
 let
   inherit (rust.packages.stable) rustc rustc-unwrapped cargo;
@@ -32,6 +37,8 @@ let
   helpers = [
     "scx_arena_libarena_selftests"
     "scx_arena_selftests"
+    "scxcli"
+    "scxtui"
     "vmlinux_docify"
     "xtask"
   ];
@@ -72,6 +79,8 @@ rustPlatform.buildRustPackage (
     cargoHash = "sha256-9drXD9AXqZiKhSEHg2R0scVKQS6lgGNQ4nn/jckHyfI=";
 
     nativeBuildInputs = [
+      installShellFiles
+      makeBinaryWrapper
       pkg-config
       rustPlatform.bindgenHook
       protobuf
@@ -109,6 +118,23 @@ rustPlatform.buildRustPackage (
 
     postInstall = ''
       rm ${lib.concatMapStringsSep " " (helper: "$out/bin/${helper}") helpers}
+      installShellCompletion --cmd scxtop \
+        --bash <($out/bin/scxtop generate-completions --shell bash) \
+        --fish <($out/bin/scxtop generate-completions --shell fish) \
+        --zsh <($out/bin/scxtop generate-completions --shell zsh)
+      for sched in scx_flow scx_mlfq; do
+        installShellCompletion --cmd "$sched" \
+          --bash <("$out/bin/$sched" --completions bash) \
+          --fish <("$out/bin/$sched" --completions fish) \
+          --zsh <("$out/bin/$sched" --completions zsh)
+      done
+      wrapProgram $out/bin/scxtop --suffix PATH : ${lib.makeBinPath [ kmod ]}
+      wrapProgram $out/bin/scx_characterize --suffix PATH : ${
+        lib.makeBinPath [
+          gnutar
+          perf
+        ]
+      }
     '';
 
     __structuredAttrs = true;
