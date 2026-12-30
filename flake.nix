@@ -90,13 +90,15 @@
                 );
               in
               ''
+                from datetime import timedelta
+
                 STATE = "/sys/kernel/sched_ext/state"
                 COMMANDS = ${builtins.toJSON commands}
                 NO_RELEASED_KERNEL_LOADS = ${builtins.toJSON noReleasedKernelLoads}
 
 
                 def wait_for_state(state):
-                    machine.wait_until_succeeds(f"grep -qx {state} {STATE}", timeout=60)
+                    machine.wait_until_succeeds(f"grep -qx {state} {STATE}", timeout=timedelta(minutes=1))
 
 
                 with subtest("the loader starts the scheduler the module names"):
@@ -114,8 +116,8 @@
                         runs = f"systemctl is-active --quiet {name}"
                         enabled = f"grep -qx enabled {STATE}"
                         machine.succeed(f"systemd-run --quiet --unit={name} {command}")
-                        machine.execute(f"while {runs} && ! {enabled}; do sleep 0.2; done", timeout=60)
-                        machine.sleep(3)
+                        machine.execute(f"while {runs} && ! {enabled}; do sleep 0.2; done", timeout=timedelta(minutes=1))
+                        machine.sleep(timedelta(seconds=3))
                         stays, _ = machine.execute(f"{runs} && {enabled}")
                         if stays != 0:
                             refused[name] = machine.succeed(f"journalctl --unit={name} --output=cat --lines=8")
