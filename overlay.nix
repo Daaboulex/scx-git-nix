@@ -14,8 +14,8 @@ final: _prev: {
     ];
     passthru.schedulers = final.scx-git.passthru.schedulers ++ final.scx.cscheds.passthru.schedulers;
     meta = {
-      description = "Sched-ext schedulers — git-main Rust + nixpkgs C examples";
-      homepage = "https://github.com/sched-ext/scx";
+      description = "Sched-ext schedulers, the Rust ones from git main and nixpkgs' C examples";
+      inherit (final.scx-git.meta) homepage license platforms;
     };
   };
 }
